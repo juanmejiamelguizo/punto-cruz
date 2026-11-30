@@ -228,12 +228,40 @@
       const title = $("title").value.trim() || "Mi diseño";
       const doc = buildPDF(p, { title, preview: prev.toDataURL("image/jpeg", 0.9), color });
       const slug = title.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "patron";
-      doc.save(`${slug}-punto-de-cruz${color ? "" : "-bn"}.pdf`);
+      const name = `${slug}-punto-de-cruz${color ? "" : "-bn"}.pdf`;
+      if (onPhone()) offer(doc.output("blob"), name, title);
+      else doc.save(name);
     } finally {
       busy.hidden = true;
       document.querySelectorAll(".downloads .btn").forEach((b) => (b.disabled = false));
     }
   }
+
+  // En el celular (sobre todo iPhone con Chrome) la descarga automática se pierde o queda en una vista
+  // que no deja guardar ni imprimir. Ahí el PDF se entrega con un botón que ella misma toca: abre el menú
+  // de compartir del teléfono (Archivos, Imprimir, WhatsApp) o, si no hay, abre el PDF en una pestaña.
+  const UA = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1); // el iPad se presenta como Mac
+  const onPhone = () => isIOS || /Android|Mobile/i.test(UA);
+  let offered = null; // { file, url }: el último PDF; su enlace se libera cuando se arma otro
+  function offer(blob, name, title) {
+    if (offered) URL.revokeObjectURL(offered.url);
+    const file = new File([blob], name, { type: "application/pdf" });
+    offered = { file, title, url: URL.createObjectURL(file) };
+    const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    $("sheetShare").hidden = !canShare;
+    $("sheetOpen").href = offered.url;
+    // En iPhone, «download» lo manda otra vez a la vista de descargas; sin él se abre el visor con su botón de compartir.
+    if (isIOS) $("sheetOpen").removeAttribute("download"); else $("sheetOpen").download = name;
+    $("sheetOpen").className = canShare ? "btn secondary" : "btn";
+    $("sheet").hidden = false;
+  }
+  $("sheetShare").addEventListener("click", async () => {
+    try { await navigator.share({ files: [offered.file], title: offered.title }); $("sheet").hidden = true; }
+    catch (e) { if (e.name !== "AbortError") $("sheetShare").hidden = true; } // si falla, queda «Abrir el PDF»
+  });
+  $("sheetClose").addEventListener("click", () => ($("sheet").hidden = true));
+  $("sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") $("sheet").hidden = true; });
 
   // ---------- eventos ----------
   $("file").addEventListener("change", (e) => loadFile(e.target.files[0]));

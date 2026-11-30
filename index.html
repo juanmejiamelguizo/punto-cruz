@@ -73,6 +73,13 @@
   h2 { font: 700 20px/1.2 Georgia, serif; margin: 22px 0 8px; }
   [hidden] { display: none !important; }
   .busy { position: fixed; inset: auto 16px 16px auto; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; }
+  .sheet { position: fixed; inset: 0; background: rgba(43,38,34,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+  .sheet[hidden] { display: none; }
+  .sheet .card { width: 100%; max-width: 440px; margin: 16px; padding: 20px; display: grid; gap: 12px; text-align: center; }
+  .sheet h3 { margin: 0; font-size: 18px; }
+  .sheet p { margin: 0; color: var(--soft); font-size: 14px; }
+  .sheet .btn { justify-content: center; text-decoration: none; }
+  .sheet .close { background: none; border: 0; color: var(--soft); font: inherit; padding: 8px; cursor: pointer; }
   footer { margin-top: 32px; color: var(--soft); font-size: 13px; }
 </style>
 </head>
@@ -155,6 +162,15 @@
     </section>
   </div>
   <div class="busy" id="busy" hidden>Preparando…</div>
+  <div class="sheet" id="sheet" hidden>
+    <div class="card" role="dialog" aria-labelledby="sheetTitle">
+      <h3 id="sheetTitle">Tu PDF está listo</h3>
+      <p>Toca el botón y elige «Guardar en Archivos», «Imprimir» o envíalo por WhatsApp.</p>
+      <button class="btn" id="sheetShare">Guardar o compartir PDF</button>
+      <a class="btn secondary" id="sheetOpen" target="_blank" rel="noopener">Abrir el PDF</a>
+      <button class="close" id="sheetClose">Cerrar</button>
+    </div>
+  </div>
   <footer>Colores de la carta DMC clásica (454 hilos). Las madejas son un cálculo aproximado para 2 hebras.</footer>
 </main>
 <script src="vendor/jspdf.umd.min.js"></script>
