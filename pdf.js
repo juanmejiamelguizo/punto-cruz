@@ -4,7 +4,9 @@
   const { EMPTY, drawSymbol } = globalThis.PuntoCruz;
   const PW = 215.9, PH = 279.4, M = 12; // carta, en mm
   const MAX_COLS = 50, MAX_ROWS = 70, OVER = 2; // puntos por página y filas repetidas de la página vecina
-  const INK = [43, 38, 34], GREY = [120, 112, 104];
+  const INK = [43, 38, 34], GREY = [120, 112, 104], CENTER = [37, 99, 186];
+  // El centro cae sobre una línea de la cuadrícula; con un número impar de puntos se toma la de la izquierda/arriba.
+  const center = (n) => Math.floor(n / 2);
   const PT = 2.835; // puntos tipográficos por mm
 
   // Cortes de página alineados a múltiplos de 10 y parejos (nunca una última página con 3 columnas).
@@ -112,8 +114,8 @@
     doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...INK);
     const tips = [
       "Cada cuadro es una cruz completa del color de su símbolo (ver la lista de hilos).",
-      "Empieza por el centro: está marcado con flechas en los bordes de la cuadrícula.",
-      "Las líneas gruesas van cada 10 puntos y los números del borde ayudan a no perderse.",
+      "Empieza por el centro: lo marcan las flechas y las líneas azules punteadas.",
+      "Las líneas gruesas van cada 10 puntos y los números de los cuatro bordes ayudan a no perderse.",
       "Las 2 filas y columnas claras del borde se repiten en la página vecina, para empatar.",
       "Los cuadros en blanco no se bordan.",
     ];
@@ -202,27 +204,44 @@
       doc.setDrawColor(...(thick ? [30, 30, 30] : [175, 170, 165])); doc.setLineWidth(thick ? 0.32 : 0.08);
       doc.line(X(cStart), Y(r), X(cEnd), Y(r));
     }
+    // Líneas de centro: azul punteado sobre toda la cuadrícula (el borde rosado es otra cosa: el límite de la página)
+    const mc = center(p.w), mr = center(p.h);
+    // Debajo va una línea blanca para que se vea también sobre hilos oscuros.
+    const centerLines = () => {
+      if (mc >= cStart && mc <= cEnd) doc.line(X(mc), Y(rStart), X(mc), Y(rEnd));
+      if (mr >= rStart && mr <= rEnd) doc.line(X(cStart), Y(mr), X(cEnd), Y(mr));
+    };
+    doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.9); centerLines();
+    doc.setDrawColor(...CENTER); doc.setLineWidth(0.55); doc.setLineDashPattern([1.4, 0.9], 0); centerLines();
+    doc.setLineDashPattern([], 0);
+
     // Borde de la página propia (lo claro de afuera se repite en la vecina)
     doc.setDrawColor(180, 68, 92); doc.setLineWidth(0.45);
     doc.rect(X(c0), Y(r0), (c1 - c0) * cell, (r1 - r0) * cell, "S");
 
-    // Números cada 10
+    // Números cada 10, en los cuatro lados: donde esté la aguja hay un número cerca
     doc.setFont("helvetica", "normal"); doc.setFontSize(6.5); doc.setTextColor(...GREY);
-    for (let c = Math.ceil(cStart / 10) * 10; c <= cEnd; c += 10) if (c > 0) doc.text(String(c), X(c), Y(rStart) - 1.2, { align: "center" });
-    for (let r = Math.ceil(rStart / 10) * 10; r <= rEnd; r += 10) if (r > 0) doc.text(String(r), X(cStart) - 1.2, Y(r), { align: "right", baseline: "middle" });
+    for (let c = Math.ceil(cStart / 10) * 10; c <= cEnd; c += 10) if (c > 0) {
+      doc.text(String(c), X(c), Y(rStart) - 1.2, { align: "center" });
+      doc.text(String(c), X(c), Y(rEnd) + 1.2, { align: "center", baseline: "top" });
+    }
+    for (let r = Math.ceil(rStart / 10) * 10; r <= rEnd; r += 10) if (r > 0) {
+      doc.text(String(r), X(cStart) - 1.2, Y(r), { align: "right", baseline: "middle" });
+      doc.text(String(r), X(cEnd) + 1.2, Y(r), { align: "left", baseline: "middle" });
+    }
 
-    // Flechas del centro
-    doc.setFillColor(180, 68, 92);
-    const mc = p.w / 2, mr = p.h / 2, a = 1.8;
+    // Flechas del centro, por fuera de los números
+    doc.setFillColor(...CENTER);
+    const a = 1.8;
     if (mc >= cStart && mc <= cEnd) {
-      const x = X(mc), yb = Y(rEnd);
-      doc.triangle(x - a, Y(rStart) - 7, x + a, Y(rStart) - 7, x, Y(rStart) - 4.8, "F");
-      doc.triangle(x - a, yb + 3.5, x + a, yb + 3.5, x, yb + 1.3, "F");
+      const x = X(mc), yt = Y(rStart), yb = Y(rEnd);
+      doc.triangle(x - a, yt - 7, x + a, yt - 7, x, yt - 4.8, "F");
+      doc.triangle(x - a, yb + 7, x + a, yb + 7, x, yb + 4.8, "F");
     }
     if (mr >= rStart && mr <= rEnd) {
-      const y = Y(mr), xr = X(cEnd);
-      doc.triangle(X(cStart) - 8.2, y - a, X(cStart) - 8.2, y + a, X(cStart) - 6, y, "F");
-      doc.triangle(xr + 3.5, y - a, xr + 3.5, y + a, xr + 1.3, y, "F");
+      const y = Y(mr), xl = X(cStart), xr = X(cEnd);
+      doc.triangle(xl - 8.2, y - a, xl - 8.2, y + a, xl - 6, y, "F");
+      doc.triangle(xr + 8.2, y - a, xr + 8.2, y + a, xr + 6, y, "F");
     }
   }
 
@@ -240,5 +259,5 @@
     return doc;
   }
 
-  globalThis.PuntoCruzPDF = { buildPDF, splits };
+  globalThis.PuntoCruzPDF = { buildPDF, splits, center };
 })();

@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const { makePattern, drawSymbol, EMPTY } = globalThis.PuntoCruz;
-  const { buildPDF } = globalThis.PuntoCruzPDF;
+  const { buildPDF, center } = globalThis.PuntoCruzPDF;
   const $ = (id) => document.getElementById(id);
   const DEFAULTS = { foto: { colors: 30, longCm: 20 }, dibujo: { colors: 12, longCm: 15 } };
   const MIN_PTS = 10, MAX_PTS = 300;
@@ -179,8 +179,56 @@
       }
     for (let i = 0; i <= p.w; i++) line(ctx, i * s, 0, i * s, canvas.height, i % 10 === 0 ? 2 * dpr : dpr * 0.5, i % 10 === 0 ? "#222" : "rgba(0,0,0,.25)");
     for (let i = 0; i <= p.h; i++) line(ctx, 0, i * s, canvas.width, i * s, i % 10 === 0 ? 2 * dpr : dpr * 0.5, i % 10 === 0 ? "#222" : "rgba(0,0,0,.25)");
+    // Líneas de centro, como en el PDF
+    const cx = center(p.w) * s, cy = center(p.h) * s;
+    for (const [w, c, dash] of [[4.5, "#fff", []], [2.5, CENTER, [5 * dpr, 3 * dpr]]]) { // borde blanco: se ve sobre hilos oscuros
+      ctx.setLineDash(dash);
+      line(ctx, cx, 0, cx, canvas.height, w * dpr, c);
+      line(ctx, 0, cy, canvas.width, cy, w * dpr, c);
+    }
+    ctx.setLineDash([]);
   }
   function line(ctx, x1, y1, x2, y2, w, c) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+
+  // Reglas del patrón: números cada 10 y flechas del centro que se quedan quietas arriba y a la izquierda
+  // mientras se recorre el patrón con el dedo, para saber siempre en qué fila y columna se va.
+  const CENTER = "rgb(37,99,186)";
+  function drawRulers() {
+    const top = $("rulerTop"), left = $("rulerLeft"), p = state.pattern;
+    const on = !!p && state.tab === "chart";
+    top.hidden = left.hidden = !on;
+    if (!on) return;
+    const view = $("view"), canvas = $("canvas");
+    const vr = view.getBoundingClientRect(), cr = canvas.getBoundingClientRect();
+    const cell = cr.width / p.w, ox = cr.left - vr.left, oy = cr.top - vr.top; // dónde empieza la cuadrícula dentro del recuadro
+    const dpr = Math.min(3, window.devicePixelRatio || 1), T = 22, L = 28;
+    const setup = (cv, w, h) => {
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      cv.style.width = w + "px"; cv.style.height = h + "px";
+      const g = cv.getContext("2d");
+      g.scale(dpr, dpr);
+      g.fillStyle = "rgba(255,255,255,.92)"; g.fillRect(0, 0, w, h);
+      g.font = "600 11px Helvetica, Arial, sans-serif"; g.fillStyle = "#4a433d";
+      return g;
+    };
+    const arrow = (g, pts) => { g.fillStyle = CENTER; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill(); g.fillStyle = "#4a433d"; };
+
+    const W = view.clientWidth, H = view.clientHeight;
+    const gt = setup(top, W, T);
+    gt.textAlign = "center"; gt.textBaseline = "middle";
+    const mx = ox + center(p.w) * cell;
+    if (mx > L && mx < W) arrow(gt, [[mx - 6, 2], [mx + 6, 2], [mx, 12]]);
+    for (let c = 10; c <= p.w; c += 10) { const x = ox + c * cell; if (x > L + 8 && x < W - 8) gt.fillText(String(c), x, 15); }
+
+    const gl = setup(left, L, H);
+    gl.textAlign = "right"; gl.textBaseline = "middle";
+    const my = oy + center(p.h) * cell;
+    if (my > T && my < H) arrow(gl, [[2, my - 6], [2, my + 6], [12, my]]);
+    for (let r = 10; r <= p.h; r += 10) { const y = oy + r * cell; if (y > T + 6 && y < H - 6) gl.fillText(String(r), L - 3, y); }
+    gl.clearRect(0, 0, L, T); // la esquina la pone la regla de arriba
+  }
+  let rq = 0;
+  $("view").addEventListener("scroll", () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; drawRulers(); }); }, { passive: true });
 
   function render() {
     const p = state.pattern, view = $("view"), canvas = $("canvas");
@@ -197,6 +245,7 @@
       view.classList.add("zoom");
       drawChart(canvas, p, Math.max(10, Math.min(18, Math.floor(3000 / Math.max(p.w, p.h)))));
     }
+    drawRulers();
     $("summary").innerHTML = [
       [`${p.w} × ${p.h}`, "puntos"], [`${cm(p.cm[0])} × ${cm(p.cm[1])} cm`, `en Aida ${p.fabric}`],
       [p.colors.length, "colores"], [p.skeins, "madejas aprox."],

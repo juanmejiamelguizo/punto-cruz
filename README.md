@@ -15,7 +15,10 @@ Todo corre en el navegador: la foto no sale del aparato.
 - Limpia los puntos sueltos ("confeti"). Si el dibujo tiene fondo blanco, marca solo "No bordar el fondo".
 - Reconoce solo si la imagen es foto o dibujo/logo (aguanta la compresión de WhatsApp).
 - PDF tamaño carta: portada con vista previa y ficha (tamaño, tela a cortar, madejas), lista de hilos y
-  patrón por páginas con líneas cada 10, numeración, flechas de centro y 2 filas de empalme entre páginas.
+  patrón por páginas con líneas cada 10, números en los cuatro bordes, centro marcado con flechas y líneas
+  azules punteadas, y 2 filas de empalme entre páginas.
+- En pantalla, la vista *Patrón* trae las mismas líneas de centro y reglas con números cada 10 que se quedan
+  quietas arriba y a la izquierda mientras se recorre con el dedo.
   Versión a color y en blanco y negro (hilos oscuros = figuras rellenas, claros = huecas).
 
 ## Archivos

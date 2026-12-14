@@ -62,7 +62,11 @@
   .tabs button[aria-selected=true] { background: var(--ink); color: #fff; }
   .view { background: var(--fabric); border-radius: 10px; overflow: auto; max-height: 70vh; display: flex; justify-content: center; align-items: flex-start; }
   .view canvas { display: block; max-width: 100%; height: auto; image-rendering: auto; }
-  .view.zoom canvas { max-width: none; }
+  .view.zoom { justify-content: flex-start; padding: 22px 0 0 28px; }
+  .view.zoom canvas { max-width: none; margin: 0 auto; } /* centrado si cabe; si no, se puede llegar al borde izquierdo */
+  .viewbox { position: relative; }
+  .ruler { position: absolute; left: 0; top: 0; pointer-events: none; }
+  #rulerTop { border-radius: 10px 10px 0 0; } #rulerLeft { border-radius: 0 0 0 10px; }
   .downloads { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
   table { width: 100%; border-collapse: collapse; font-size: 15px; }
   th { text-align: left; color: var(--soft); font-weight: 600; font-size: 13px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
@@ -144,7 +148,7 @@
           <button role="tab" aria-selected="true" data-tab="stitched">Cómo quedará</button>
           <button role="tab" aria-selected="false" data-tab="chart">Patrón</button>
         </div>
-        <div class="view" id="view"><canvas id="canvas"></canvas></div>
+        <div class="viewbox"><div class="view" id="view"><canvas id="canvas"></canvas></div><canvas class="ruler" id="rulerTop" hidden></canvas><canvas class="ruler" id="rulerLeft" hidden></canvas></div>
         <div class="downloads">
           <button class="btn" id="pdfColor">Descargar PDF a color</button>
           <button class="btn secondary" id="pdfBW">PDF en blanco y negro</button>
@@ -173,10 +177,10 @@
   </div>
   <footer>Colores de la carta DMC clásica (454 hilos). Las madejas son un cálculo aproximado para 2 hebras.</footer>
 </main>
-<script src="vendor/jspdf.umd.min.js?v=20261130"></script>
-<script src="dmc.js?v=20261130"></script>
-<script src="core.js?v=20261130"></script>
-<script src="pdf.js?v=20261130"></script>
-<script src="app.js?v=20261130"></script>
+<script src="vendor/jspdf.umd.min.js?v=20261214"></script>
+<script src="dmc.js?v=20261214"></script>
+<script src="core.js?v=20261214"></script>
+<script src="pdf.js?v=20261214"></script>
+<script src="app.js?v=20261214"></script>
 </body>
 </html>
