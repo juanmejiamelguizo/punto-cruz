@@ -207,7 +207,7 @@
       cv.style.width = w + "px"; cv.style.height = h + "px";
       const g = cv.getContext("2d");
       g.scale(dpr, dpr);
-      g.fillStyle = "rgba(255,255,255,.92)"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#fbf9f5"; g.fillRect(0, 0, w, h);
       g.font = "600 11px Helvetica, Arial, sans-serif"; g.fillStyle = "#4a433d";
       return g;
     };
