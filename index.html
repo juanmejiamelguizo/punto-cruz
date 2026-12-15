@@ -63,7 +63,7 @@
   .view { background: var(--fabric); border-radius: 10px; overflow: auto; max-height: 70vh; display: flex; justify-content: center; align-items: flex-start; }
   .view canvas { display: block; max-width: 100%; height: auto; image-rendering: auto; }
   .view.zoom { justify-content: flex-start; padding: 22px 0 0 28px; }
-  .view.zoom canvas { max-width: none; margin: 0 auto; } /* centrado si cabe; si no, se puede llegar al borde izquierdo */
+  .view.zoom canvas { max-width: none; margin: 0 auto; touch-action: manipulation; } /* centrado si cabe; si no, se puede llegar al borde izquierdo */
   .viewbox { position: relative; }
   .ruler { position: absolute; left: 0; top: 0; pointer-events: none; }
   #rulerTop { border-radius: 10px 10px 0 0; } #rulerLeft { border-radius: 0 0 0 10px; }
@@ -84,6 +84,21 @@
   .sheet p { margin: 0; color: var(--soft); font-size: 14px; }
   .sheet .btn { justify-content: center; text-decoration: none; }
   .sheet .close { background: none; border: 0; color: var(--soft); font: inherit; padding: 8px; cursor: pointer; }
+  .swatches { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; -webkit-overflow-scrolling: touch; }
+  .swatches button { flex: none; display: flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 10px; padding: 4px 8px 4px 4px; min-height: 40px; cursor: pointer; }
+  .swatches button[aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--accent-soft); }
+  .swatches canvas { width: 30px; height: 30px; border-radius: 6px; display: block; }
+  .swatches small { display: block; font-weight: 400; color: var(--soft); font-size: 11px; line-height: 1.1; }
+  .swatches span { line-height: 1.15; text-align: left; }
+  #hlHint { margin: 0 0 8px; }
+  tbody tr { cursor: pointer; }
+  tr.hl td { background: var(--accent-soft); }
+  .resume { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; border-color: var(--accent); }
+  .resume b { font-size: 18px; }
+  .workcard h3 { margin: 0; font: 700 22px/1.2 Georgia, serif; }
+  .bar { height: 12px; background: var(--fabric); border-radius: 999px; overflow: hidden; }
+  .bar span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .2s; }
+  .linkbtn { background: none; border: 0; color: var(--soft); font: inherit; font-size: 14px; text-decoration: underline; padding: 6px 0; cursor: pointer; justify-self: start; }
   footer { margin-top: 32px; color: var(--soft); font-size: 13px; }
 </style>
 </head>
@@ -92,6 +107,10 @@
   <h1>Punto de cruz</h1>
   <p class="lead">Convierte una foto en un patrón con hilos DMC, listo para imprimir.</p>
 
+  <div class="card resume" id="resume" hidden>
+    <div><b>Sigue con tu bordado</b><br><span class="hint" id="resumeInfo"></span></div>
+    <button class="btn" id="resumeBtn">Seguir bordando</button>
+  </div>
   <label class="card pick" id="pick">
     <span class="btn">Elegir foto</span>
     <input id="file" type="file" accept="image/*" hidden>
@@ -100,7 +119,17 @@
   </label>
 
   <div class="layout" id="work" hidden>
-    <section class="card controls" aria-label="Ajustes">
+    <section class="card controls workcard" id="workCard" aria-label="Tu bordado" hidden>
+      <div class="hint">Estás bordando</div>
+      <h3 id="workTitle"></h3>
+      <div class="bar"><span id="workBar"></span></div>
+      <p id="workPct" style="margin:0;font-weight:600"></p>
+      <p class="hint">Toca un cuadro del patrón para marcarlo como bordado; si te equivocas, tócalo otra vez. Lo marcado se guarda solo en este celular.</p>
+      <p class="err" id="saveErr" hidden>No se pudo guardar en este aparato. Revisa que no estés en una pestaña de incógnito.</p>
+      <button class="btn secondary" id="workNew" style="justify-content:center">Hacer otro diseño</button>
+      <button class="linkbtn" id="workDelete">Borrar este bordado</button>
+    </section>
+    <section class="card controls" id="settings" aria-label="Ajustes">
       <div class="field">
         <div class="label">Tipo de imagen</div>
         <div class="seg" role="group">
@@ -148,18 +177,25 @@
           <button role="tab" aria-selected="true" data-tab="stitched">Cómo quedará</button>
           <button role="tab" aria-selected="false" data-tab="chart">Patrón</button>
         </div>
+        <div class="swatches" id="swatches" hidden></div>
+        <p class="hint" id="hlHint" hidden></p>
         <div class="viewbox"><div class="view" id="view"><canvas id="canvas"></canvas></div><canvas class="ruler" id="rulerTop" hidden></canvas><canvas class="ruler" id="rulerLeft" hidden></canvas></div>
         <div class="downloads">
           <button class="btn" id="pdfColor">Descargar PDF a color</button>
           <button class="btn secondary" id="pdfBW">PDF en blanco y negro</button>
         </div>
         <p class="hint" style="margin-top:8px">El de blanco y negro ahorra tinta: cada color se reconoce por su símbolo.</p>
+        <div id="startBlock" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+          <button class="btn secondary" id="startWork">Empezar a bordar este diseño</button>
+          <p class="hint" style="margin-top:8px">Guarda el patrón en este celular para ir marcando lo que ya bordaste y ver cuánto falta de cada hilo.</p>
+          <button class="linkbtn" id="backWork" hidden>Volver a mi bordado</button>
+        </div>
       </div>
     <section class="keyblock">
       <h2>Hilos para comprar</h2>
       <div class="card" style="padding:8px 12px">
         <table>
-          <thead><tr><th></th><th>DMC</th><th>Color</th><th class="num">Puntos</th><th class="num">Madejas</th></tr></thead>
+          <thead><tr><th></th><th>DMC</th><th>Color</th><th class="num" id="keyHead">Puntos</th><th class="num">Madejas</th></tr></thead>
           <tbody id="keyBody"></tbody>
         </table>
       </div>
@@ -177,10 +213,10 @@
   </div>
   <footer>Colores de la carta DMC clásica (454 hilos). Las madejas son un cálculo aproximado para 2 hebras.</footer>
 </main>
-<script src="vendor/jspdf.umd.min.js?v=20261214b"></script>
-<script src="dmc.js?v=20261214b"></script>
-<script src="core.js?v=20261214b"></script>
-<script src="pdf.js?v=20261214b"></script>
-<script src="app.js?v=20261214b"></script>
+<script src="vendor/jspdf.umd.min.js?v=20261215"></script>
+<script src="dmc.js?v=20261215"></script>
+<script src="core.js?v=20261215"></script>
+<script src="pdf.js?v=20261215"></script>
+<script src="app.js?v=20261215"></script>
 </body>
 </html>

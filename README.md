@@ -33,5 +33,13 @@ Todo corre en el navegador: la foto no sale del aparato.
 
 Prueba: `node test/core.test.cjs`
 
-## Pendiente (fase 2)
-Modo "tejer": marcar en el celular los puntos ya bordados y ver cuánto falta.
+## Mientras borda (en el celular)
+- **Resaltar un hilo:** en la vista *Patrón*, la fila de hilos de arriba (o la tabla de abajo) deja ver solo dónde va
+  ese color; el resto se atenúa.
+- **Modo bordar:** *Empezar a bordar este diseño* congela el patrón y lo guarda en el aparato (`localStorage`,
+  clave `puntoCruz.bordado.v1`: el patrón ya convertido, no la foto, para que una versión nueva del conversor no mueva
+  el avance). Tocar un cuadro lo marca como bordado (se ve como cruz sobre la tela); tocarlo otra vez lo desmarca.
+  Muestra % total y lo que falta de cada hilo. Al volver a abrir la página ofrece *Seguir bordando*. Un solo bordado
+  guardado a la vez; empezar otro pide confirmación si el anterior tiene avance.
+- Límite conocido: lo guardado vive solo en ese navegador; si se borran los datos del navegador, se pierde.
+- Patrones grandes: el lienzo en pantalla se limita a 16 millones de píxeles (el iPhone deja en blanco los más grandes).
